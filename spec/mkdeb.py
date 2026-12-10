@@ -17,10 +17,13 @@ class TwoModes(Requirement):
 class DebTomlFormat(Requirement):
     """A deb.toml describes exactly one package: name, description,
     long_description, section, priority, license, homepage, depends,
-    recommends, suggests, conflicts, smoke, files (src or the word binary,
-    dst, mode), and scripts. Paths in it are relative to the file. Unknown
-    keys are an error, so typos do not pass silently. suggests is written
-    as the Suggests field and takes the same version tokens as depends."""
+    recommends, suggests, breaks, conflicts, replaces, smoke, files (src or
+    the word binary, dst, mode), and scripts. Paths in it are relative to the
+    file. Unknown keys are an error, so typos do not pass silently. Each
+    relation list is written as its control field (Recommends, Suggests,
+    Breaks, Conflicts, Replaces, in that order) and takes the same version
+    tokens as depends. breaks plus replaces moves a file from one package to
+    another, so an upgrade does not stop with dpkg's "trying to overwrite"."""
 
 
 class ArchFromElf(Requirement):

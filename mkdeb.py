@@ -30,9 +30,13 @@ LIBC_SONAMES = re.compile(r"^(libc\.so\.6|libm\.so\.6|libdl\.so\.2|libpthread\.s
                           r"libutil\.so\.1|libresolv\.so\.2|ld-linux.*\.so\.\d+)$")
 SONAME_PKGS = {"libgcc_s.so.1": "libgcc-s1", "libstdc++.so.6": "libstdc++6", "libz.so.1": "zlib1g"}
 
+# Relation fields after Depends, in Debian control order: deb.toml key -> control field. Each is a list
+# of relations and takes the {minor}/{next_minor} tokens. breaks plus replaces is how a file moves from
+# one package to another without a dpkg "trying to overwrite" error on upgrade.
+RELATIONS = {"recommends": "Recommends", "suggests": "Suggests", "breaks": "Breaks",
+             "conflicts": "Conflicts", "replaces": "Replaces"}
 PKG_KEYS = {"name", "description", "long_description", "section", "priority", "license", "homepage",
-            "maintainer", "depends", "recommends", "suggests", "conflicts", "smoke", "soname_map", "files",
-            "scripts"}
+            "maintainer", "depends", "smoke", "soname_map", "files", "scripts"} | set(RELATIONS)
 MANIFEST_PKG_KEYS = PKG_KEYS | {"version", "revision", "arch", "source"}
 SCRIPT_NAMES = {"preinst", "postinst", "prerm", "postrm"}
 FILE_KEYS = {"src", "dst", "mode"}
@@ -190,8 +194,7 @@ def control_text(p: dict, version: str, arch: str, maintainer: str, size_kib: in
     longd = "\n".join(" " + (l if l.strip() else ".") for l in p.get("long_description", "").strip().splitlines())
     fields = [("Package", p["name"]), ("Version", version), ("Architecture", arch), ("Maintainer", maintainer),
               ("Installed-Size", str(size_kib)), ("Depends", ", ".join(depends)),
-              ("Recommends", ", ".join(p.get("recommends", []))), ("Suggests", ", ".join(p.get("suggests", []))),
-              ("Conflicts", ", ".join(p.get("conflicts", []))),
+              *((field, ", ".join(p.get(key, []))) for key, field in RELATIONS.items()),
               ("Section", p.get("section", "misc")), ("Priority", p.get("priority", "optional")),
               ("Homepage", p.get("homepage", ""))]
     out = "".join(f"{k}: {v}\n" for k, v in fields if v)
@@ -214,9 +217,7 @@ def assemble(p: dict, base: Path, binary: Path | None, version: str, revision: s
     version = version.lstrip("v")
     computed = [] if meta else compute_depends(binary, p.get("soname_map", {}))
     depends = merge_depends(computed, expand_version_tokens((extra_depends or []) + p.get("depends", []), version))
-    p = dict(p, recommends=expand_version_tokens(p.get("recommends", []), version),
-             suggests=expand_version_tokens(p.get("suggests", []), version),
-             conflicts=expand_version_tokens(p.get("conflicts", []), version))
+    p = dict(p, **{key: expand_version_tokens(p.get(key, []), version) for key in RELATIONS})
     for s in p.get("scripts", {}).values():
         scan_script(base / s)
     with tempfile.TemporaryDirectory() as td:

@@ -262,6 +262,18 @@ class BuildTests(unittest.TestCase):
         deb = self.build("o6")
         self.assertEqual(self.field(deb, "Suggests"), "chafa, tetron-tui (>= 1.2)")
 
+    def test_breaks_replaces_fields_with_tokens(self):
+        # A file moved from old-pkg: Breaks and Replaces the older old-pkg, in Debian control order.
+        (self.d / "deb.toml").write_text(TOML.replace('smoke = "demo --version"',
+                                                      'smoke = "demo --version"\nbreaks = ["old-pkg (<< {minor})"]\n'
+                                                      'replaces = ["old-pkg (<< {minor})"]'))
+        deb = self.build("o8")
+        self.assertEqual(self.field(deb, "Breaks"), "old-pkg (<< 1.2)")
+        self.assertEqual(self.field(deb, "Replaces"), "old-pkg (<< 1.2)")
+        control = subprocess.run(["dpkg-deb", "-f", str(deb)], capture_output=True, text=True).stdout
+        names = [l.split(":")[0] for l in control.splitlines() if l and not l.startswith(" ")]
+        self.assertLess(names.index("Breaks"), names.index("Replaces"))
+
     def test_no_suggests_means_no_field(self):
         self.assertEqual(self.field(self.build("o7"), "Suggests"), "")
 
