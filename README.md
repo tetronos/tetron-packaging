@@ -33,7 +33,9 @@ maintainer = "Name <address>"          # or --maintainer, or MKDEB_MAINTAINER
 depends = ["iproute2"]                  # added to the computed Depends; a name given here wins
 recommends = []
 suggests = []                           # written as Suggests; takes the same {minor} tokens
+breaks = []                             # breaks, conflicts and replaces take the same tokens
 conflicts = []
+replaces = []                           # with breaks: a file moved here from another package
 smoke = "tetron --version"              # used by manifest tests
 # {minor} and {next_minor} expand from the package version: 0.14.2 gives 0.14 and 0.15.
 # Suite addons track the tetron core minor (tetron-tui 0.14.x targets tetron 0.14), so:
